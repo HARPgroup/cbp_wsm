@@ -1,6 +1,6 @@
 #!/bin/bash
 if [ $# -lt 2 ]; then
-  echo "Use: srun_river scenario basin [segments='']"
+  echo "Use: srun_river scenario basin [segments=''] [step='' blank is all]"
   echo "scenario=scenario indicated by config/control/script/[scenario].con"
   echo "This routine currently is hard-wired to FORCE_RERUN, so no caching is possible"
   echo "To avoid re-running upstream segments, run with 3rd argumnet = 2nd argument to only "
@@ -19,9 +19,19 @@ model=`cbp get_config $scenario script MM_MODEL`
 if [ $# -gt 2 ]; then
   segs=$3
 else
+  segs="all"
+fi
+if [ "$segs" == "all" ]; then
   cbp basingen $scenario $basin
   segs=`cbp get_riversegs $basin`
 fi
+step=""
+if [ $# -gt 3 ]; then
+  # alternative: just do certain segment that need re-running
+  step=$4
+fi
+
+
 # alternative: just do certain segment that need re-running
 # Clone runoff (only needs to be done first time)
 echo $segs
@@ -56,6 +66,6 @@ for i in $segs; do
   fi
 
   deps=`cbp mm_river_deps $scenario $i`; 
-  echo "sbatch --job-name=$jobname $deps run_model $model $scenario $i auto river"; 
-  FORCE_RERUN=1;export FORCE_RERUN; sbatch --job-name=$jobname $deps run_model $model $scenario $i auto river;
+  echo "sbatch --job-name=$jobname $deps run_model $model $scenario $i auto river $step"; 
+  FORCE_RERUN=1;export FORCE_RERUN; sbatch --job-name=$jobname $deps run_model $model $scenario $i auto river $step;
 done
